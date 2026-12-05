@@ -3,13 +3,26 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ReplayCheck on NEAR — a QA agent that gets paid and pays its suppliers</title>
-<meta name="description" content="ReplayCheck replays your users' key flows in a real browser. Customers escrow the fee on a NEAR contract, the agent rents browser minutes from another agent over HTTP 402, and the report hash on-chain releases the payment.">
+<title>ReplayCheck on NEAR: a paid QA agent with on-chain escrow</title>
+<meta name="description" content="ReplayCheck replays sign-in and checkout in a real browser. The fee waits in a NEAR escrow; the report hash on-chain releases it to the agent.">
+<link rel="canonical" href="https://replaycheck-near.mmix.biz/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="ReplayCheck on NEAR">
+<meta property="og:url" content="https://replaycheck-near.mmix.biz/">
 <meta property="og:title" content="ReplayCheck on NEAR">
 <meta property="og:description" content="A QA agent that sells browser-replay runs for NEAR and pays a browser worker per minute. Every state change is a transaction.">
-<meta property="og:image" content="https://replaycheck-near.mmix.biz/og.png">
-<link rel="icon" href="/logo.png">
-<link rel="stylesheet" href="/mmix-kit/bugreport.css">
+<meta property="og:image" content="https://replaycheck-near.mmix.biz/img/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="ReplayCheck on NEAR live page: the job board with delivered testnet jobs">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="ReplayCheck on NEAR">
+<meta name="twitter:description" content="A QA agent that sells browser-replay runs for NEAR and pays a browser worker per minute. Every state change is a transaction.">
+<meta name="twitter:image" content="https://replaycheck-near.mmix.biz/img/og.jpg">
+<link rel="icon" type="image/png" href="/logo.png?v={{v:/logo.png}}">
+<link rel="preload" as="image" href="/img/report-job2-m.webp?v={{v:/img/report-job2-m.webp}}" media="(max-width:640px)">
+<link rel="preload" as="image" href="/img/report-job2.webp?v={{v:/img/report-job2.webp}}" media="(min-width:641px)">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://replaycheck-near.mmix.biz/#website","url":"https://replaycheck-near.mmix.biz/","name":"ReplayCheck on NEAR","inLanguage":"en","publisher":{"@id":"https://replaycheck-near.mmix.biz/#org"}},{"@type":"Organization","@id":"https://replaycheck-near.mmix.biz/#org","name":"INNOVA CONSULT LTD","url":"https://www.innovaconsult.ca/","address":{"@type":"PostalAddress","addressLocality":"Ottawa","addressCountry":"CA"}},{"@type":"SoftwareApplication","@id":"https://replaycheck-near.mmix.biz/#app","name":"ReplayCheck on NEAR","url":"https://replaycheck-near.mmix.biz/","description":"A QA agent that sells browser-replay runs for NEAR and pays its own supplier, another agent, per browser minute. Every state change in a run is a transaction on one small contract.","applicationCategory":"DeveloperApplication","operatingSystem":"Web, Node.js 22","license":"https://opensource.org/licenses/MIT","isAccessibleForFree":true,"image":"https://replaycheck-near.mmix.biz/img/og.jpg","screenshot":"https://replaycheck-near.mmix.biz/img/report-job2.webp","sameAs":["https://github.com/ctmakc/replaycheck-near"],"author":{"@id":"https://replaycheck-near.mmix.biz/#org"},"publisher":{"@id":"https://replaycheck-near.mmix.biz/#org"}},{"@type":"WebPage","@id":"https://replaycheck-near.mmix.biz/#webpage","url":"https://replaycheck-near.mmix.biz/","name":"ReplayCheck on NEAR: a paid QA agent with on-chain escrow","isPartOf":{"@id":"https://replaycheck-near.mmix.biz/#website"},"about":{"@id":"https://replaycheck-near.mmix.biz/#app"},"primaryImageOfPage":"https://replaycheck-near.mmix.biz/img/report-job2.webp","inLanguage":"en"}]}</script>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600&family=Barlow:wght@400;500&family=Fragment+Mono:ital@0;1&display=swap" rel="stylesheet">
 <style>
@@ -65,6 +78,18 @@ h1,h2,h3{font-family:var(--display);font-weight:600;line-height:.98;letter-spaci
 .mask{display:block;overflow:hidden}
 .mask>span{display:block;transform:translateY(110%);transition:transform .9s var(--ease-out)}
 .ready .mask>span{transform:none}
+
+/* ── hero picture: the delivered report ───────────────── */
+.hero{grid-template-areas:"copy shot" "copy board";grid-template-rows:auto 1fr}
+.hero>.copy{grid-area:copy}.hero>.shot{grid-area:shot}.hero>.boardwrap{grid-area:board}
+.shot{margin:0;background:var(--board);border-radius:4px;overflow:hidden;box-shadow:inset 0 1px 0 #30343b}
+.shot img{width:100%;height:auto;aspect-ratio:1400/560}
+.shot figcaption{font-family:var(--mono);font-size:.7rem;color:#8d929b;padding:.45rem .8rem .55rem;border-top:1px solid var(--rule-dark)}
+p.more{margin-top:1.4rem;max-width:62ch}
+.sticky{position:fixed;left:0;right:0;bottom:0;z-index:20;padding:.6rem var(--gutter) calc(.6rem + env(safe-area-inset-bottom));background:rgba(227,229,226,.94);border-top:1px solid var(--rule);transform:translateY(110%);transition:transform .25s var(--ease-out);display:none}
+.sticky.on{transform:none}
+.sticky .btn{width:100%;justify-content:center}
+@media (max-width:640px){.sticky{display:block}body{padding-bottom:4.5rem}}
 
 /* ── the board ─────────────────────────────────────────── */
 .board{background:var(--board);color:var(--flap-ink);padding:1rem 1rem 1.1rem;border-radius:4px;box-shadow:inset 0 1px 0 #30343b,inset 0 -1px 0 #0b0c0f;transform-origin:top;opacity:0;transform:translateY(10px);transition:opacity .5s var(--ease-out),transform .6s var(--ease-out)}
@@ -134,7 +159,7 @@ footer .credit{display:flex;align-items:center;gap:.6rem}
 footer .credit img{height:18px;width:auto;opacity:.8}
 .reveal{opacity:0;transform:translateY(12px);transition:opacity .6s var(--ease-out),transform .6s var(--ease-out);transition-delay:calc(var(--i,0)*70ms)}
 .reveal.in{opacity:1;transform:none}
-@media (max-width:980px){.hero{grid-template-columns:1fr}.split{grid-template-columns:1fr}.board .head,.board .row{grid-template-columns:3rem 1fr 1fr 7.4rem 3.6rem;gap:.4rem}.hero .lede{max-width:none}.hero h1{max-width:none}}
+@media (max-width:980px){.hero{grid-template-columns:1fr;grid-template-rows:auto;grid-template-areas:"shot" "copy" "board"}.split{grid-template-columns:1fr}.board .head,.board .row{grid-template-columns:3rem 1fr 1fr 7.4rem 3.6rem;gap:.4rem}.hero .lede{max-width:none}.hero h1{max-width:none}}
 @media (max-width:640px){.books .ln{grid-template-columns:1fr;gap:.15rem}.books .ln .v{font-size:1rem}.books .ln.total .v{font-size:1.3rem}.board .head{display:none}.board .row{grid-template-columns:2.6rem 1fr 6.6rem;gap:.4rem}.board .row .c-agent,.board .row .c-amt{display:none}.board .row.sub{grid-template-columns:2.6rem 1fr}.bar nav{display:none}.bar .live span{display:none}.flap{width:.7rem;font-size:.8rem;height:1.2rem;line-height:1.2rem}.flaps.status .flap{width:.68rem}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}.mask>span,.board,.reveal,.board .row{opacity:1;transform:none}}
 </style>
@@ -142,13 +167,14 @@ footer .credit img{height:18px;width:auto;opacity:.8}
 <body>
 <div class="wrap">
 <header class="bar">
-  <a class="brand" href="/"><img src="/logo.png" alt="" width="26" height="26">ReplayCheck <span class="mono" style="color:var(--muted);font-weight:400">on NEAR</span></a>
-  <nav><a href="#how">How a run settles</a><a href="#books">The agent's books</a><a href="#try">Try it</a><a href="https://github.com/ctmakc/replaycheck-near">Repo</a></nav>
+  <a class="brand" href="/"><img src="/logo.png?v={{v:/logo.png}}" alt="ReplayCheck logo" width="26" height="26">ReplayCheck <span class="mono" style="color:var(--muted);font-weight:400">on NEAR</span></a>
+  <nav><a href="/how-it-works/">How it works</a><a href="#how">How a run settles</a><a href="#books">The agent's books</a><a href="#try">Try it</a><a href="https://github.com/ctmakc/replaycheck-near">Repo</a></nav>
   <span class="live"><i></i><span id="netlabel">testnet</span></span>
 </header>
+<main>
 
 <section class="hero" id="top">
-  <div>
+  <div class="copy">
     <p class="eyebrow mask"><span>NEAR Hackathon 2026 · <b>Agent Economy</b> · Autonomous Business</span></p>
     <h1><span class="mask"><span>A QA agent</span></span><span class="mask"><span>that gets paid in Ⓝ</span></span><span class="mask"><span>and pays its suppliers.</span></span></h1>
     <p class="lede mask"><span>ReplayCheck replays your sign-in and checkout in a real browser after every release. <b>The customer escrows the fee on a NEAR contract. The agent rents browser minutes from another agent over HTTP 402. The report hash on-chain releases the payment.</b></span></p>
@@ -159,7 +185,14 @@ footer .credit img{height:18px;width:auto;opacity:.8}
     <p class="console" id="console" aria-live="polite"></p>
     <p class="note mask"><span>Every row on the board to the right is a job on <a id="contractlink" class="mono" href="#">the market contract</a>. The button runs the whole loop with testnet accounts: no wallet needed to watch it.</span></p>
   </div>
-  <div>
+  <figure class="shot">
+    <picture>
+      <source media="(max-width:640px)" srcset="/img/report-job2-m.webp?v={{v:/img/report-job2-m.webp}}" width="760" height="314">
+      <img src="/img/report-job2.webp?v={{v:/img/report-job2.webp}}" width="1400" height="560" fetchpriority="high" alt="Delivered ReplayCheck report for testnet job #2: 2/2 tasks passed, the sign-in check and the storefront screenshot the agent's browser took">
+    </picture>
+    <figcaption>Report of job #2 as delivered on testnet. Its SHA-256 is stored on-chain.</figcaption>
+  </figure>
+  <div class="boardwrap">
     <div class="board" id="board" aria-label="Job board">
       <div class="head"><span>Job</span><span>Customer</span><span>Agent</span><span>Status</span><span style="text-align:right">Fee Ⓝ</span></div>
       <div id="rows"><div class="empty">reading the market contract…</div></div>
@@ -176,6 +209,7 @@ footer .credit img{height:18px;width:auto;opacity:.8}
   <div class="row-l reveal" style="--i:3"><span class="n">03</span><div><h3>The agent buys what it needs from another agent</h3><p>The browser worker answers <span class="mono">HTTP 402</span> with an invoice: account, amount, a one-time memo. The agent pays through <span class="mono">pay(to, memo)</span> on the same contract, which forwards the NEAR and logs a NEP-297 event. The worker reads that event from the transaction and opens the session. Same for a judgement call when a check is written in plain language. We call the pattern <b>near402</b>; the client and the gate are ~150 lines in <span class="mono">src/near402.js</span>.</p><p class="art" id="art-pay">last run: —</p></div></div>
   <div class="row-l reveal" style="--i:4"><span class="n">04</span><div><h3>Delivery is a hash</h3><p><span class="mono">deliver(job_id, report_hash, passed, total, report_url)</span>. The report (JSON plus screenshots) stays with the agent; its SHA-256 and the pass count are on-chain, so a CI pipeline can gate a release on <span class="mono">passed == total</span> without trusting the agent's web page.</p><p class="art" id="art-deliver">last run: —</p></div></div>
   <div class="row-l reveal" style="--i:5"><span class="n">05</span><div><h3>The same call releases the escrow</h3><p>No second step, no invoice to chase: the deposit moves to the agent inside the <span class="mono">deliver</span> receipt. The customer re-hashes the report they received and compares. <span class="mono">replaycheck verify &lt;job_id&gt; report.json</span> does exactly that.</p><p class="art" id="art-verify">—</p></div></div>
+  <p class="more reveal" style="--i:6">Contract methods, the near402 handshake, the testnet evidence and the limits of the demo: <a href="/how-it-works/">read how ReplayCheck works</a>.</p>
 </section>
 
 <section class="rows" id="books">
@@ -221,14 +255,16 @@ node bin/replaycheck.js order tasks/demo.json \
 <span class="c"># read the books without any tooling</span>
 near view <span id="c-contract2">market.….testnet</span> get_stats
 near view <span id="c-contract3">market.….testnet</span> get_recent_jobs '{"limit": 5}'</pre>
-      <p style="margin-top:.8rem;color:var(--muted);font-size:.92rem">Task format: <a href="/tasks/demo.json" class="mono">tasks/demo.json</a> replays sign-in on a demo storefront at <a href="/shop/login" class="mono">/shop/login</a>. Steps are <span class="mono">open · fill · click · press · wait · scroll</span>; checks are literal or plain-language.</p>
+      <p style="margin-top:.8rem;color:var(--muted);font-size:.92rem">Task format: <a href="/tasks/demo.json" class="mono">tasks/demo.json</a> replays sign-in on a demo storefront that this agent serves at <span class="mono">/shop/login</span>. Steps are <span class="mono">open · fill · click · press · wait · scroll</span>; checks are literal or plain-language.</p>
     </div>
   </div>
 </section>
 
+</main>
+
 <footer>
   <div><span class="pill">NEAR Hackathon 2026</span><span class="pill">testnet</span> Second entry by the same author; the first is <a href="https://github.com/ctmakc/redactgate/tree/near-hackathon">RedactGate audit anchor</a>. Independent code, independent contracts.</div>
-  <div class="credit"><a href="https://github.com/ctmakc/replaycheck-near">github.com/ctmakc/replaycheck-near</a> · <span>INNOVA CONSULT LTD, Ottawa</span></div>
+  <div class="credit"><a href="/how-it-works/">How it works</a> · <a href="https://github.com/ctmakc/replaycheck-near">github.com/ctmakc/replaycheck-near</a> · <span>INNOVA CONSULT LTD, Ottawa</span></div>
 </footer>
 </div>
 
@@ -427,7 +463,15 @@ near view <span id="c-contract3">market.….testnet</span> get_recent_jobs '{"li
   })();
 })();
 </script>
-<script src="/mmix-kit/bugreport.js" defer></script>
-<script type="module" src="/mmix-kit/review-kit/launcher.js"></script>
+<div class="sticky" id="sticky" hidden><button class="btn primary" type="button" id="sticky-run">Run the paid demo <span class="mono">0.05 Ⓝ · testnet</span></button></div>
+<script>
+(() => {
+  const bar = document.getElementById('sticky'), hero = document.getElementById('top'), run = document.getElementById('run');
+  if (!bar || !hero || !run) return;
+  bar.hidden = false;
+  new IntersectionObserver(([e]) => bar.classList.toggle('on', !e.isIntersecting && e.boundingClientRect.top < 0)).observe(run);
+  document.getElementById('sticky-run').addEventListener('click', () => { hero.scrollIntoView({ behavior: 'smooth', block: 'start' }); if (!run.disabled) run.click(); });
+})();
+</script>
 </body>
 </html>

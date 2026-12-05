@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+# Demo storefront the sample replay tasks sign in to, and the agent's API: not pages for search.
+Disallow: /shop/
+Disallow: /v1/
+Disallow: /demo/
+
+Sitemap: https://replaycheck-near.mmix.biz/sitemap.xml

@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How ReplayCheck settles a QA run on NEAR testnet</title>
+<meta name="description" content="How ReplayCheck on NEAR works: escrow with the task hash, delivery by report hash, agents paying agents over HTTP 402, refunds, and the testnet evidence.">
+<link rel="canonical" href="https://replaycheck-near.mmix.biz/how-it-works/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="ReplayCheck on NEAR">
+<meta property="og:url" content="https://replaycheck-near.mmix.biz/how-it-works/">
+<meta property="og:title" content="How ReplayCheck settles a QA run on NEAR testnet">
+<meta property="og:description" content="How ReplayCheck on NEAR works: escrow with the task hash, delivery by report hash, agents paying agents over HTTP 402, refunds, and the testnet evidence.">
+<meta property="og:image" content="https://replaycheck-near.mmix.biz/img/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="ReplayCheck on NEAR live page: the job board with delivered testnet jobs">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="How ReplayCheck settles a QA run on NEAR testnet">
+<meta name="twitter:description" content="How ReplayCheck on NEAR works: escrow with the task hash, delivery by report hash, agents paying agents over HTTP 402, refunds, and the testnet evidence.">
+<meta name="twitter:image" content="https://replaycheck-near.mmix.biz/img/og.jpg">
+<link rel="icon" type="image/png" href="/logo.png?v={{v:/logo.png}}">
+<link rel="preload" as="image" href="/img/report-job2-paid-m.webp?v={{v:/img/report-job2-paid-m.webp}}" media="(max-width:640px)">
+<link rel="preload" as="image" href="/img/report-job2-paid.webp?v={{v:/img/report-job2-paid.webp}}" media="(min-width:641px)">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600&family=Barlow:wght@400;500&family=Fragment+Mono:ital@0;1&display=swap" rel="stylesheet">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebPage","@id":"https://replaycheck-near.mmix.biz/how-it-works/#webpage","url":"https://replaycheck-near.mmix.biz/how-it-works/","name":"How ReplayCheck settles a QA run on NEAR","description":"How ReplayCheck on NEAR works: escrow with the task hash, delivery by report hash, agents paying agents over HTTP 402, refunds, and the testnet evidence.","isPartOf":{"@id":"https://replaycheck-near.mmix.biz/#website"},"about":{"@id":"https://replaycheck-near.mmix.biz/#app"},"primaryImageOfPage":"https://replaycheck-near.mmix.biz/img/report-job2-paid.webp","inLanguage":"en","breadcrumb":{"@id":"https://replaycheck-near.mmix.biz/how-it-works/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://replaycheck-near.mmix.biz/how-it-works/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"ReplayCheck on NEAR","item":"https://replaycheck-near.mmix.biz/"},{"@type":"ListItem","position":2,"name":"How it works","item":"https://replaycheck-near.mmix.biz/how-it-works/"}]}]}</script>
+<style>
+:root{
+  --concourse:#E3E5E2; --panel:#F4F5F3; --board:#1B1D21; --flap:#2A2D33; --flap-edge:#111317; --flap-ink:#F2F3EE;
+  --ink:#15171A; --muted:#5F646B; --rule:#C9CCC7; --rule-dark:#3A3E45;
+  --stamp:#002FA7; --stamp-ink:#F4F6FF; --delivered:#1D7A46; --refund:#C81E1E; --wait:#B98A14;
+  --display:"Barlow Semi Condensed",ui-sans-serif,system-ui,sans-serif; --body:"Barlow",ui-sans-serif,system-ui,sans-serif; --mono:"Fragment Mono",ui-monospace,"SF Mono",Menlo,monospace;
+  --t-xs:clamp(.78rem,.74rem + .2vw,.86rem); --t-base:clamp(1rem,.96rem + .2vw,1.1rem); --t-lg:clamp(1.25rem,1.1rem + .8vw,1.65rem);
+  --t-xl:clamp(2rem,1.5rem + 2.5vw,3.2rem); --t-hero:clamp(2.4rem,1.2rem + 3.2vw,3.9rem);
+  --gutter:clamp(1rem,.8rem + 1.2vw,2rem); --row:clamp(1.1rem,1rem + .6vw,1.6rem);
+  --ease-mech:cubic-bezier(.2,.9,.2,1); --ease-out:cubic-bezier(.16,1,.3,1);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0}
+html{overflow-x:clip;scrollbar-gutter:stable;scrollbar-color:var(--rule) var(--concourse)}
+body{background:var(--concourse);color:var(--ink);font-family:var(--body);font-size:var(--t-base);line-height:1.5;-webkit-font-smoothing:antialiased;overflow-x:clip}
+a{color:var(--stamp);text-decoration:none;background:linear-gradient(var(--stamp),var(--stamp)) no-repeat 0 100%/0 1px;transition:background-size .12s ease-out}
+a:hover,a:focus-visible{background-size:100% 1px}
+img,svg{display:block;max-width:100%}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:.92em}
+h1,h2,h3{font-family:var(--display);font-weight:600;line-height:.98;letter-spacing:-.015em;text-wrap:balance}
+.wrap{max-width:1280px;margin-inline:auto;padding-inline:var(--gutter)}
+.eyebrow{font-family:var(--mono);font-size:var(--t-xs);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.eyebrow b{color:var(--stamp);font-weight:400}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.8rem 0;border-bottom:1px solid var(--rule)}
+.bar .brand{display:flex;align-items:center;gap:.6rem;white-space:nowrap;font-family:var(--display);font-weight:600;font-size:1.15rem;letter-spacing:-.01em;color:var(--ink);background:none}
+.bar .brand img{width:26px;height:26px}
+.bar nav{display:flex;gap:1.4rem;font-size:.95rem}
+.bar nav a{color:var(--ink)}
+.live{display:inline-flex;align-items:center;gap:.45rem;font-family:var(--mono);font-size:var(--t-xs);color:var(--muted);white-space:nowrap}
+.live i{width:8px;height:8px;border-radius:50%;background:var(--delivered);animation:pulse 2s ease-in-out infinite}
+.btn{display:inline-flex;align-items:center;gap:.6rem;padding:.85rem 1.2rem;border:1px solid var(--ink);background:var(--ink);color:var(--panel);font-family:var(--display);font-weight:600;font-size:1.05rem;letter-spacing:.01em;cursor:pointer;transition:transform .12s var(--ease-mech),background .12s}
+.btn:hover{transform:translateY(-1px)}
+.btn:active{transform:translateY(1px)}
+.btn.primary{background:var(--stamp);border-color:var(--stamp);color:var(--stamp-ink)}
+.btn[disabled]{opacity:.55;cursor:wait;transform:none}
+.btn .mono{font-size:.8em;opacity:.8}
+.btn.ghost{background:transparent;color:var(--ink)}
+.shot{margin:0;background:var(--board);border-radius:4px;overflow:hidden;box-shadow:inset 0 1px 0 #30343b}
+.shot img{width:100%;height:auto;aspect-ratio:1400/560}
+.shot figcaption{font-family:var(--mono);font-size:.7rem;color:#8d929b;padding:.45rem .8rem .55rem;border-top:1px solid var(--rule-dark)}
+.sticky{position:fixed;left:0;right:0;bottom:0;z-index:20;padding:.6rem var(--gutter) calc(.6rem + env(safe-area-inset-bottom));background:rgba(227,229,226,.94);border-top:1px solid var(--rule);transform:translateY(110%);transition:transform .25s var(--ease-out);display:none}
+.sticky.on{transform:none}
+.sticky .btn{width:100%;justify-content:center}
+@media (max-width:640px){.sticky{display:block}body{padding-bottom:4.5rem}}
+pre{font-family:var(--mono);font-size:.82rem;line-height:1.55;background:var(--panel);border:1px solid var(--rule);padding:1rem 1.1rem;overflow:auto;white-space:pre;color:var(--ink)}
+pre .c{color:var(--muted)}
+.pill{display:inline-block;font-family:var(--mono);font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;border:1px solid var(--rule);padding:.15rem .5rem;border-radius:2px;color:var(--muted);margin-right:.4rem}
+footer{border-top:1px solid var(--rule);padding:1.6rem 0 2.4rem;display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;font-size:.92rem;color:var(--muted)}
+footer .credit{display:flex;align-items:center;gap:.6rem}
+footer .credit img{height:18px;width:auto;opacity:.8}
+.crumbs{font-family:var(--mono);font-size:var(--t-xs);color:var(--muted);padding-top:1.4rem}
+.crumbs a{color:var(--muted)}
+.top{display:grid;grid-template-columns:5fr 7fr;gap:var(--gutter);align-items:start;padding-block:clamp(1.6rem,1.2rem + 2vw,3rem) clamp(2rem,1.5rem + 2vw,3.5rem)}
+.top>*{min-width:0}
+.top h1{font-size:var(--t-xl);margin:.5rem 0 .9rem}
+.top .lede{font-size:clamp(1.05rem,1rem + .35vw,1.2rem);line-height:1.45;max-width:46ch}
+.top .cta{display:flex;flex-wrap:wrap;gap:.75rem;margin-top:1.3rem}
+.shot img{aspect-ratio:1400/560}
+section.doc{padding-block:clamp(2rem,1.6rem + 2vw,3.5rem);border-top:1px solid var(--rule);display:grid;grid-template-columns:4fr 8fr;gap:var(--gutter)}
+section.doc>*{min-width:0}
+section.doc h2{font-size:var(--t-lg);max-width:20ch}
+section.doc h3{font-size:1.15rem;margin:1.1rem 0 .3rem}
+section.doc p,section.doc li{max-width:66ch}
+section.doc p+p{margin-top:.8rem}
+section.doc ol,section.doc ul{padding-left:1.2rem;display:grid;gap:.6rem}
+table{border-collapse:collapse;width:100%;font-size:.92rem}
+th,td{text-align:left;padding:.5rem .6rem .5rem 0;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-family:var(--mono);font-size:var(--t-xs);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:400}
+.tablewrap{overflow-x:auto}
+pre{margin-top:.9rem}
+@media (max-width:980px){.top,section.doc{grid-template-columns:1fr}}
+@media (max-width:640px){.bar nav{display:none}.bar .live span{display:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="bar">
+  <a class="brand" href="/"><img src="/logo.png?v={{v:/logo.png}}" alt="ReplayCheck logo" width="26" height="26">ReplayCheck <span class="mono" style="color:var(--muted);font-weight:400">on NEAR</span></a>
+  <nav><a href="/">Live job board</a><a href="#near">What NEAR enables</a><a href="#contract">Contract</a><a href="https://github.com/ctmakc/replaycheck-near">Repo</a></nav>
+  <span class="live"><i></i><span>testnet</span></span>
+</header>
+<main>
+<nav class="crumbs" aria-label="Breadcrumb"><a href="/">ReplayCheck on NEAR</a> / <span>How it works</span></nav>
+<section class="top" id="top">
+  <div>
+    <p class="eyebrow">How it works · <b>near402</b> · escrow · refunds</p>
+    <h1>How ReplayCheck settles a QA run on NEAR</h1>
+    <p class="lede">ReplayCheck is a QA agent that sells browser-replay runs for NEAR and pays its own supplier, another agent, per browser minute. Every state change in a run is a transaction on one small contract, <span class="mono">market.rc-f44644.testnet</span>.</p>
+    <div class="cta"><a class="btn primary" href="/">Run the paid demo <span class="mono">0.05 Ⓝ · testnet</span></a><a class="btn ghost" href="https://github.com/ctmakc/replaycheck-near">Read the code</a></div>
+  </div>
+  <figure class="shot">
+    <picture>
+      <source media="(max-width:640px)" srcset="/img/report-job2-paid-m.webp?v={{v:/img/report-job2-paid-m.webp}}" width="760" height="314">
+      <img src="/img/report-job2-paid.webp?v={{v:/img/report-job2-paid.webp}}" width="1400" height="560" fetchpriority="high" alt="Report of testnet job #2: three near402 payments of 0.002 NEAR to the worker, the 0.05 NEAR escrow deposit, the task spec hash and the report hash">
+    </picture>
+    <figcaption>Job #2: what the agent bought over near402, and the on-chain record of the job.</figcaption>
+  </figure>
+</section>
+
+<section class="doc" id="problem">
+  <h2>The problem</h2>
+  <div>
+    <p>Small teams ship AI features weekly. A prompt or model change that looks fine in review breaks sign-in or checkout, and they hear about it from users. A QA fleet on a monthly contract is too much for a two-person team.</p>
+    <p>A per-run service is right, but then the usual questions appear: who holds the money until the report exists, how does the customer know the report is for the flows they ordered, and how does the QA service itself pay for the browsers it rents without a human issuing invoices.</p>
+  </div>
+</section>
+
+<section class="doc" id="near">
+  <h2>What NEAR enables here</h2>
+  <div>
+    <ol>
+      <li><b>Escrow with the task hash inside.</b> The customer calls <span class="mono">post_job(agent, spec_hash)</span> with the fee attached. <span class="mono">spec_hash</span> is SHA-256 of the task list. The deposit is in the contract, not in either wallet, and the agent can only be paid for exactly those flows.</li>
+      <li><b>Delivery is a hash, and it releases the money.</b> <span class="mono">deliver(job_id, report_hash, passed, total, report_url)</span> records SHA-256 of <span class="mono">report.json</span> and the pass count, and transfers the deposit to the agent in the same receipt. A CI pipeline can gate a release on <span class="mono">passed == total</span> from the chain, without trusting the agent's web page.</li>
+      <li><b>Agents pay agents over HTTP 402 (near402).</b> The browser worker answers an unpaid request with 402 and an invoice <span class="mono">{pay_to, amount, memo}</span>. The agent calls <span class="mono">pay(to, memo)</span> on the same contract; the contract forwards the NEAR and logs a NEP-297 <span class="mono">pay</span> event. The worker reads that event from the transaction, checks receiver, amount and the single-use memo, and opens the session.</li>
+      <li><b>Refund the customer can trigger alone.</b> <span class="mono">refund(job_id)</span> returns the deposit while a job is still open, or after an accepted job passed its deadline without delivery.</li>
+      <li><b>The agent's books are on-chain.</b> Revenue is every <span class="mono">deliver</span>, cost is every <span class="mono">pay</span>; <span class="mono">get_stats</span> returns both. The <a href="/">live page</a> prints the margin from the chain.</li>
+    </ol>
+  </div>
+</section>
+
+<section class="doc" id="flow">
+  <h2>One run, message by message</h2>
+  <div>
+    <p>The customer funds the job, the agent accepts it, rents a browser from the worker over near402, replays the flows and delivers the report hash. The customer then fetches <span class="mono">report.json</span>, hashes it and compares it with <span class="mono">get_job(job_id).report_hash</span>.</p>
+<pre>customer ──post_job(spec_hash) + 0.05 Ⓝ──▶ market  (escrow)
+         ──POST /v1/replay {job_id, tasks}──▶ agent
+agent    ──accept_job──▶ market
+agent    ──POST /v1/sessions──▶ worker ──402 {pay_to, amount, memo}──▶ agent
+agent    ──pay(worker, memo) + 0.002 Ⓝ──▶ market ──transfer + EVENT_JSON pay──▶ worker
+agent    ──POST /v1/sessions + x-near-payment headers──▶ worker  (opens Chromium)
+agent    drives the browser: open · fill · click · wait · screenshot · get text
+agent    ──deliver(job_id, sha256(report.json), passed, total, url)──▶ market ──transfer 0.05 Ⓝ──▶ agent</pre>
+  </div>
+</section>
+
+<section class="doc" id="evidence">
+  <h2>Evidence on testnet: job #2, 7 November 2026</h2>
+  <div class="tablewrap">
+    <table>
+      <thead><tr><th>Step</th><th>Transaction</th></tr></thead>
+      <tbody>
+        <tr><td>Customer <span class="mono">buyer.rc-f44644.testnet</span> funds job #2 with 0.05 Ⓝ (<span class="mono">post_job</span>)</td><td><a href="https://testnet.nearblocks.io/txns/9FghFoNYbXy7rH1iX5FYdqo95ucs1XBuACbLkV4sU4nj">9FghFoNY…U4nj</a></td></tr>
+        <tr><td>Agent pays the worker for a 2-minute browser (near402, memo <span class="mono">rc-Dd-LIdNi9Nbn</span>)</td><td><a href="https://testnet.nearblocks.io/txns/RAuPXNwmTLev8e9YtgaNnr1zSM8hGyAkJ25yhQwdDhX">RAuPXNwm…DhX</a></td></tr>
+        <tr><td>Second browser session for the regression task</td><td><a href="https://testnet.nearblocks.io/txns/AJXsighRHPsTNpNxbsnn4rDp9qNUEjJqtu2p6tLhW7JA">AJXsighR…W7JA</a></td></tr>
+        <tr><td>Agent buys one judgement call (plain-language check)</td><td><a href="https://testnet.nearblocks.io/txns/CSpTrm1CDGUL5gqbYMotUF6kw3oy1ysvpBdiJTapTfAy">CSpTrm1C…TfAy</a></td></tr>
+        <tr><td>Agent delivers: report hash <span class="mono">3e28e7aa…5108</span>, 2/2 passed, escrow released</td><td><span class="mono">get_job {"job_id": 2}</span></td></tr>
+        <tr><td>Job #0 refunded by the customer while still open</td><td><a href="https://testnet.nearblocks.io/txns/8Xbju87UFH7EQauWKLd7jtXprXmFJEPdxxjAUpN9RBDx">8Xbju87U…RBDx</a></td></tr>
+      </tbody>
+    </table>
+    <p style="margin-top:.9rem">On testnet both agents are operated by us; the point is the mechanism. The worker verifies payments only from the transaction receipt and never sees the agent's key, so a third-party worker would plug in unchanged.</p>
+  </div>
+</section>
+
+<section class="doc" id="contract">
+  <h2>Contract: replay-market (near-sdk 5, Rust)</h2>
+  <div class="tablewrap">
+    <table>
+      <thead><tr><th>Method</th><th>Who</th><th>What</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">register_agent(service_url, price)</td><td>any account</td><td>list yourself as a replay agent; <span class="mono">set_agent_active(bool)</span> pauses</td></tr>
+        <tr><td class="mono">post_job(agent, spec_hash, timeout_s?)</td><td>customer</td><td>escrow at least the price for a listed, active agent</td></tr>
+        <tr><td class="mono">accept_job(job_id)</td><td>the listed agent</td><td>Open → Accepted, deadline = now + timeout (default 15 min, 1 min to 24 h)</td></tr>
+        <tr><td class="mono">deliver(job_id, report_hash, passed, total, report_url?)</td><td>the listed agent</td><td>Accepted → Delivered, transfers the deposit to the agent, updates stats</td></tr>
+        <tr><td class="mono">refund(job_id)</td><td>customer</td><td>Open → Refunded any time; Accepted → Refunded after the deadline</td></tr>
+        <tr><td class="mono">pay(to, memo)</td><td>anyone</td><td>forwards the deposit to <span class="mono">to</span> and logs a NEP-297 <span class="mono">pay</span> event</td></tr>
+      </tbody>
+    </table>
+    <p style="margin-top:.9rem">All state changes emit NEP-297 events. Nothing private goes on-chain: account ids, amounts, hashes, a memo and an optional URL. The contract ships with 10 unit tests: lifecycle, underpayment, stranger accept, refund timing, paused agent, pay receipt, memo validation.</p>
+  </div>
+</section>
+
+<section class="doc" id="near402">
+  <h2>near402 in one screen</h2>
+  <div>
+    <h3>Service side</h3>
+    <p><span class="mono">PayGate</span> in <span class="mono">src/near402.js</span>: <span class="mono">invoice(amount)</span> returns network, contract, <span class="mono">pay_to</span>, amount, memo and expiry. <span class="mono">gate(req, res, amount)</span> reads <span class="mono">x-near-payment</span>, <span class="mono">x-near-payer</span> and <span class="mono">x-near-memo</span>, loads the transaction with receipts, finds the <span class="mono">pay</span> event with that memo, checks <span class="mono">to</span> and <span class="mono">amount</span>, and marks the memo spent. Memos are random, 10-minute, single-use.</p>
+    <h3>Client side</h3>
+    <p><span class="mono">paidFetch(account, url, init)</span> sends the request. On 402 it checks the invoice is for its network and contract, applies the per-call and per-process caps, pays through <span class="mono">pay</span>, retries with the headers and records a receipt. A 5xx after payment is never retried automatically. The whole pattern is about 150 lines, reusable by any service.</p>
+  </div>
+</section>
+
+<section class="doc" id="faq">
+  <h2>Limits and common questions</h2>
+  <div>
+    <h3>Does it run on mainnet?</h3>
+    <p>No. Testnet only: the contract has no mainnet deployment yet, and the design has no testnet-only dependency.</p>
+    <h3>Who runs the agent and the worker in the demo?</h3>
+    <p>Both agents in the demo are ours. The worker trusts only the on-chain <span class="mono">pay</span> event, so any account can run one.</p>
+    <h3>What do the prices mean?</h3>
+    <p>They are illustrative: 0.05 Ⓝ per job, 0.001 Ⓝ per browser minute, 0.002 Ⓝ per judgement.</p>
+    <h3>Who judges plain-language checks?</h3>
+    <p>A model that runs locally through Ollama. It is a supplier like the browser and is paid the same way.</p>
+    <h3>Does the contract settle disputes about report quality?</h3>
+    <p>No. It arbitrates delivery and time. Reputation (jobs delivered, refunds) is readable per agent and is the hook for that.</p>
+    <h3>Can I try it without a wallet?</h3>
+    <p>Yes. The button on the <a href="/">live page</a> runs a full paid job with testnet accounts. To run the whole market yourself, clone the <a href="https://github.com/ctmakc/replaycheck-near">repository</a>: <span class="mono">npm run setup:testnet</span> creates five testnet accounts through the faucet, deploys the contract and lists the agent.</p>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div><span class="pill">NEAR Hackathon 2026</span><span class="pill">testnet</span> Second entry by the same author; the first is <a href="https://github.com/ctmakc/redactgate/tree/near-hackathon">RedactGate audit anchor</a>. Independent code, independent contracts.</div>
+  <div class="credit"><a href="/">Live job board</a> · <a href="https://github.com/ctmakc/replaycheck-near">github.com/ctmakc/replaycheck-near</a> · <span>INNOVA CONSULT LTD, Ottawa</span></div>
+</footer>
+</div>
+<div class="sticky" id="sticky"><a class="btn primary" href="/">Run the paid demo <span class="mono">0.05 Ⓝ · testnet</span></a></div>
+<script>
+(() => { const bar = document.getElementById('sticky'), top = document.getElementById('top');
+  if (bar && top) new IntersectionObserver(([e]) => bar.classList.toggle('on', !e.isIntersecting)).observe(top); })();
+</script>
+</body>
+</html>

@@ -16,6 +16,7 @@
 import { createServer } from 'node:http';
 import { mkdirSync, readFileSync, existsSync, statSync } from 'node:fs';
 import { join, normalize } from 'node:path';
+import { createHash } from 'node:crypto';
 import { runTask } from './runner.js';
 import { writeReportJson, writeHtml } from './report.js';
 import { receipts } from './near402.js';
@@ -30,15 +31,55 @@ const agent = agentAccount();
 let demoBusy = false; const demoTimes = [];
 const STATIC = {
   '/': ['public/index.html', 'text/html; charset=utf-8'],
+  '/how-it-works/': ['public/how-it-works.html', 'text/html; charset=utf-8'],
   '/logo.png': ['public/logo.png', 'image/png'],
   '/mmix-logo.png': ['public/mmix-logo.png', 'image/png'],
+  '/img/og.jpg': ['public/img/og.jpg', 'image/jpeg'],
+  '/img/report-job2.webp': ['public/img/report-job2.webp', 'image/webp'],
+  '/img/report-job2-m.webp': ['public/img/report-job2-m.webp', 'image/webp'],
+  '/img/report-job2-paid.webp': ['public/img/report-job2-paid.webp', 'image/webp'],
+  '/img/report-job2-paid-m.webp': ['public/img/report-job2-paid-m.webp', 'image/webp'],
   '/demo.mp4': ['public/demo.mp4', 'video/mp4'],
   '/tasks/demo.json': ['tasks/demo.json', 'application/json'],
-  // Demo storefront the sample tasks replay against (public/shop).
+  '/robots.txt': ['public/robots.txt', 'text/plain; charset=utf-8'],
+  '/sitemap.xml': ['public/sitemap.xml', 'application/xml; charset=utf-8'],
+  '/llms.txt': ['public/llms.txt', 'text/plain; charset=utf-8'],
+  '/.well-known/security.txt': ['public/.well-known/security.txt', 'text/plain; charset=utf-8'],
+  // Demo storefront the sample tasks replay against (public/shop). Kept out of search by robots.txt.
   '/shop/login': ['public/shop/login.html', 'text/html; charset=utf-8'],
   '/shop/account': ['public/shop/account.html', 'text/html; charset=utf-8'],
   '/shop/style.css': ['public/shop/style.css', 'text/css; charset=utf-8'],
 };
+// Headers on every response: no framing by other sites, own browsing context group.
+const BASE_HEADERS = { 'x-frame-options': 'SAMEORIGIN', 'cross-origin-opener-policy': 'same-origin', 'x-content-type-options': 'nosniff', 'referrer-policy': 'strict-origin-when-cross-origin' };
+// HTML pages reference their images as {{v:/path}}: replaced by a content hash so the files can be cached for a year.
+const versions = new Map();
+function version(path) {
+  const f = STATIC[path]?.[0];
+  if (!f || !existsSync(f)) return '0';
+  const m = statSync(f).mtimeMs, c = versions.get(f);
+  if (c && c.m === m) return c.h;
+  const h = createHash('sha256').update(readFileSync(f)).digest('hex').slice(0, 10);
+  versions.set(f, { m, h });
+  return h;
+}
+function render(file) { return readFileSync(file, 'utf8').replace(/\{\{v:([^}]+)\}\}/g, (_, p) => version(p)); }
+function serveStatic(req, res, url) {
+  const [f, type] = STATIC[url.pathname];
+  if (!existsSync(f)) return notFound(req, res);
+  const h = { ...BASE_HEADERS, 'content-type': type };
+  let body;
+  if (type.startsWith('text/html')) { body = render(f); h['cache-control'] = 'no-cache'; h['permissions-policy'] = 'camera=(), microphone=(), geolocation=()'; }
+  else {
+    body = readFileSync(f);
+    h['cache-control'] = url.searchParams.has('v') ? 'public, max-age=31536000, immutable' : type.startsWith('text/plain') || type.startsWith('application/xml') ? 'public, max-age=3600' : 'public, max-age=86400';
+  }
+  res.writeHead(200, h); return res.end(req.method === 'HEAD' ? undefined : body);
+}
+function notFound(req, res) {
+  res.writeHead(404, { ...BASE_HEADERS, 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' });
+  return res.end(req.method === 'HEAD' ? undefined : render('public/404.html'));
+}
 const events = []; // live feed for the demo page: last 200 events
 // Runs in flight or finished in this process: jobId -> { state, startedAt, finishedAt, result | error }.
 // Replays take minutes and proxies cut long responses, so POST answers 202 and clients poll GET /v1/runs/:id.
@@ -62,7 +103,7 @@ async function precheck(jobId, tasks) {
 }
 function emit(kind, data) { events.push({ t: Date.now(), kind, ...data }); if (events.length > 200) events.shift(); }
 
-function send(res, code, obj) { res.writeHead(code, { 'content-type': 'application/json', 'access-control-allow-origin': '*' }); res.end(JSON.stringify(obj)); }
+function send(res, code, obj) { res.writeHead(code, { ...BASE_HEADERS, 'content-type': 'application/json', 'access-control-allow-origin': '*' }); res.end(JSON.stringify(obj)); }
 async function readBody(req) { let raw = ''; for await (const c of req) { raw += c; if (raw.length > 128 * 1024) break; } return raw; }
 
 function validate(body) {
@@ -145,33 +186,10 @@ const server = createServer(async (req, res) => {
       const p = normalize(url.pathname).replace(/^\/+/, '');
       if (!p.startsWith('reports/') || !existsSync(p) || statSync(p).isDirectory()) { res.writeHead(404); return res.end(); }
       const type = p.endsWith('.png') ? 'image/png' : p.endsWith('.json') ? 'application/json' : 'text/html; charset=utf-8';
-      res.writeHead(200, { 'content-type': type, 'access-control-allow-origin': '*' }); return res.end(readFileSync(p));
+      res.writeHead(200, { ...BASE_HEADERS, 'content-type': type, 'access-control-allow-origin': '*' }); return res.end(readFileSync(p));
     }
-    if (req.method === 'GET' && STATIC[url.pathname]) {
-      const [f, type] = STATIC[url.pathname];
-      if (!existsSync(f)) { res.writeHead(404); return res.end(); }
-      const h = { 'content-type': type, 'cache-control': 'no-cache' };
-      if (type.startsWith('text/html')) h['permissions-policy'] = 'microphone=(self), camera=(self)';
-      res.writeHead(200, h); return res.end(readFileSync(f));
-    }
-    // MMIX Review Kit (studio bug button on every page we ship): static files + binary-safe proxy to review.mmix.biz
-    if (req.method === 'GET' && url.pathname.startsWith('/mmix-kit/')) {
-      const p = normalize(url.pathname).replace(/^\/+/, '');
-      const f = join('public', p);
-      if (!p.startsWith('mmix-kit/') || !existsSync(f) || statSync(f).isDirectory()) { res.writeHead(404); return res.end(); }
-      res.writeHead(200, { 'content-type': p.endsWith('.css') ? 'text/css; charset=utf-8' : 'text/javascript; charset=utf-8', 'cache-control': 'no-cache' }); return res.end(readFileSync(f));
-    }
-    if (url.pathname.startsWith('/api/review')) {
-      const chunks = []; for await (const c of req) { chunks.push(c); if (chunks.reduce((a, b) => a + b.length, 0) > 30 * 1024 * 1024) break; }
-      const body = Buffer.concat(chunks);
-      const headers = {}; for (const k of ['content-type', 'accept', 'x-forwarded-for', 'user-agent', 'referer']) if (req.headers[k]) headers[k] = req.headers[k];
-      try {
-        const up = await fetch('https://review.mmix.biz' + url.pathname + url.search, { method: req.method, headers, body: ['GET', 'HEAD'].includes(req.method) ? undefined : body, redirect: 'manual', signal: AbortSignal.timeout(60e3) });
-        const out = Buffer.from(await up.arrayBuffer());
-        const h = {}; for (const k of ['content-type', 'content-disposition', 'cache-control', 'content-security-policy', 'location']) { const v = up.headers.get(k); if (v) h[k] = v; }
-        res.writeHead(up.status, h); return res.end(out);
-      } catch (e) { return send(res, 502, { error: 'review proxy: ' + e.message }); }
-    }
+    if ((req.method === 'GET' || req.method === 'HEAD') && STATIC[url.pathname]) return serveStatic(req, res, url);
+    if ((req.method === 'GET' || req.method === 'HEAD') && url.pathname === '/how-it-works') { res.writeHead(301, { ...BASE_HEADERS, location: '/how-it-works/' + url.search }); return res.end(); }
     if (req.method === 'POST' && url.pathname === '/v1/replay') {
       let body; try { body = JSON.parse(await readBody(req)); } catch { return send(res, 400, { error: 'invalid json' }); }
       const err = validate(body); if (err) return send(res, 400, { error: err });
@@ -205,6 +223,7 @@ const server = createServer(async (req, res) => {
         return send(res, 202, { jobId: posted.jobId, state: 'running', customer: customer.accountId, tx: { post: posted.hash, postUrl: txUrl(posted.hash) }, status: `${PUBLIC_BASE}/v1/runs/${posted.jobId}` });
       } catch (e) { demoBusy = false; emit('error', { message: e.message }); return send(res, e.status || 500, { error: e.message }); }
     }
+    if ((req.method === 'GET' || req.method === 'HEAD') && !/^\/(v1|demo|reports)\//.test(url.pathname)) return notFound(req, res);
     send(res, 404, { error: 'not found' });
   } catch (e) {
     console.error('[replaycheck]', e);

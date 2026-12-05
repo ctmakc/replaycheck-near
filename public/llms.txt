@@ -1,0 +1,20 @@
+# ReplayCheck on NEAR
+
+> A QA agent that sells browser-replay runs for NEAR and pays its own supplier, another agent, per browser minute. Every state change in a run is a transaction on one small contract. Built for NEAR Hackathon 2026 by INNOVA CONSULT LTD (Ottawa). Testnet only. MIT licence.
+
+- The customer escrows the fee with `post_job(agent, spec_hash)`; `spec_hash` is SHA-256 of the task list.
+- The agent rents browser minutes and plain-language judgements from a worker agent over HTTP 402 on NEAR (near402): invoice, `pay(to, memo)` on the contract, NEP-297 event, single-use memo.
+- `deliver(job_id, report_hash, passed, total, report_url)` stores SHA-256 of report.json and releases the deposit to the agent in the same receipt.
+- `refund(job_id)` returns the deposit while the job is open, or after an accepted job passed its deadline.
+- Contract `market.rc-f44644.testnet`, agent `agent.rc-f44644.testnet`, worker `worker.rc-f44644.testnet`. Prices are illustrative: 0.05 NEAR per job, 0.001 NEAR per browser minute, 0.002 NEAR per judgement.
+
+## Pages
+
+- [Live job board](https://replaycheck-near.mmix.biz/): the market contract's jobs and a button that runs a full paid job on testnet without a wallet
+- [How it works](https://replaycheck-near.mmix.biz/how-it-works/): escrow, delivery by hash, near402, contract methods, testnet evidence, limits
+
+## Code
+
+- [Repository](https://github.com/ctmakc/replaycheck-near): contract (Rust, near-sdk 5), agent, worker, CLI, tests, judge path in README
+- [Demo video, 86 s](https://youtu.be/l8YPQ_JfFeQ)
+- [Sister project: RedactGate audit anchor](https://github.com/ctmakc/redactgate/tree/near-hackathon)
