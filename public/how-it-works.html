@@ -31,8 +31,9 @@ function go(v){if(v&&v.type==='mousemove'&&!(v.movementX||v.movementY))return;if
 var s=document.createElement('script');s.async=1;s.src='https://www.googletagmanager.com/gtag/js?id=G-G133E5RDFZ';document.head.appendChild(s);}
 ev.forEach(function(e){addEventListener(e,go,{passive:true})});addEventListener('load',function(){setTimeout(go,3500)});})();
 </script>
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600&family=Barlow:wght@400;500&family=Fragment+Mono:ital@0;1&display=swap" rel="stylesheet">
+<link rel="preload" href="/fonts/barlow-400.woff2?v={{v:/fonts/barlow-400.woff2}}" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/barlow-sc-600.woff2?v={{v:/fonts/barlow-sc-600.woff2}}" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/fragment-mono-400.woff2?v={{v:/fonts/fragment-mono-400.woff2}}" as="font" type="font/woff2" crossorigin>
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebPage","@id":"https://replaycheck-near.mmix.biz/how-it-works/#webpage","url":"https://replaycheck-near.mmix.biz/how-it-works/","name":"How ReplayCheck settles a QA run on NEAR","description":"How ReplayCheck on NEAR works: escrow with the task hash, delivery by report hash, agents paying agents over HTTP 402, refunds, and the testnet evidence.","isPartOf":{"@id":"https://replaycheck-near.mmix.biz/#website"},"about":{"@id":"https://replaycheck-near.mmix.biz/#app"},"primaryImageOfPage":"https://replaycheck-near.mmix.biz/img/report-job2-paid.webp","inLanguage":"en","breadcrumb":{"@id":"https://replaycheck-near.mmix.biz/how-it-works/#breadcrumb"},"author":{"@type":"Organization","name":"INNOVA CONSULT LTD","url":"https://www.innovaconsult.ca/"}},{"@type":"BreadcrumbList","@id":"https://replaycheck-near.mmix.biz/how-it-works/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"ReplayCheck on NEAR","item":"https://replaycheck-near.mmix.biz/"},{"@type":"ListItem","position":2,"name":"How it works","item":"https://replaycheck-near.mmix.biz/how-it-works/"}]},{"@type":"FAQPage","@id":"https://replaycheck-near.mmix.biz/how-it-works/#faq","url":"https://replaycheck-near.mmix.biz/how-it-works/","mainEntity":[{"@type":"Question","name":"Does it run on mainnet?","acceptedAnswer":{"@type":"Answer","text":"No. Testnet only: the contract has no mainnet deployment yet, and the design has no testnet-only dependency."}},{"@type":"Question","name":"Who runs the agent and the worker in the demo?","acceptedAnswer":{"@type":"Answer","text":"Both agents in the demo are ours. The worker trusts only the on-chain pay event, so any account can run one."}},{"@type":"Question","name":"What do the prices mean?","acceptedAnswer":{"@type":"Answer","text":"They are illustrative: 0.05 Ⓝ per job, 0.001 Ⓝ per browser minute, 0.002 Ⓝ per judgement."}},{"@type":"Question","name":"Who judges plain-language checks?","acceptedAnswer":{"@type":"Answer","text":"A model that runs locally through Ollama. It is a supplier like the browser and is paid the same way."}},{"@type":"Question","name":"Does the contract settle disputes about report quality?","acceptedAnswer":{"@type":"Answer","text":"No. It arbitrates delivery and time. Reputation (jobs delivered, refunds) is readable per agent and is the hook for that."}},{"@type":"Question","name":"Can I try it without a wallet?","acceptedAnswer":{"@type":"Answer","text":"Yes. The button on the live page runs a full paid job with testnet accounts. To run the whole market yourself, clone the repository: npm run setup:testnet creates five testnet accounts through the faucet, deploys the contract and lists the agent."}}]}]}</script>
 <style>
 :root{
@@ -106,6 +107,7 @@ pre{margin-top:.9rem}
 @media (max-width:980px){.top,section.doc{grid-template-columns:1fr}}
 @media (max-width:640px){.bar nav{display:none}.bar .live span{display:none}}
 </style>
+<style>{{inc:/site.css}}</style>
 </head>
 <body>
 <div class="wrap">
@@ -189,7 +191,7 @@ agent    ──deliver(job_id, sha256(report.json), passed, total, url)──▶
 
 <section class="doc" id="contract">
   <h2>Contract: replay-market (near-sdk 5, Rust)</h2>
-  <div class="tablewrap">
+  <div class="tablewrap wide"><p class="swipe">Swipe the table sideways to read it whole.</p>
     <table>
       <thead><tr><th>Method</th><th>Who</th><th>What</th></tr></thead>
       <tbody>

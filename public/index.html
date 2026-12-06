@@ -32,8 +32,9 @@ function go(v){if(v&&v.type==='mousemove'&&!(v.movementX||v.movementY))return;if
 var s=document.createElement('script');s.async=1;s.src='https://www.googletagmanager.com/gtag/js?id=G-G133E5RDFZ';document.head.appendChild(s);}
 ev.forEach(function(e){addEventListener(e,go,{passive:true})});addEventListener('load',function(){setTimeout(go,3500)});})();
 </script>
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600&family=Barlow:wght@400;500&family=Fragment+Mono:ital@0;1&display=swap" rel="stylesheet">
+<link rel="preload" href="/fonts/barlow-400.woff2?v={{v:/fonts/barlow-400.woff2}}" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/barlow-sc-600.woff2?v={{v:/fonts/barlow-sc-600.woff2}}" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/fragment-mono-400.woff2?v={{v:/fonts/fragment-mono-400.woff2}}" as="font" type="font/woff2" crossorigin>
 <style>
 :root{
   --concourse:#E3E5E2; --panel:#F4F5F3; --board:#1B1D21; --flap:#2A2D33; --flap-edge:#111317; --flap-ink:#F2F3EE;
@@ -135,6 +136,8 @@ p.more{margin-top:1.4rem;max-width:62ch}
 
 /* ── demo console (under the board) ─────────────────────── */
 .console{margin-top:.9rem;font-family:var(--mono);font-size:.8rem;color:var(--muted);min-height:1.4rem}
+.console:empty{display:none}
+#rows{min-height:26.2rem}
 .console .ok{color:var(--delivered)}.console .err{color:var(--refund)}
 
 /* ── ruled rows ────────────────────────────────────────── */
@@ -166,19 +169,18 @@ pre .c{color:var(--muted)}
 footer{border-top:1px solid var(--rule);padding:1.6rem 0 2.4rem;display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;font-size:.92rem;color:var(--muted)}
 footer .credit{display:flex;align-items:center;gap:.6rem}
 footer .credit img{height:18px;width:auto;opacity:.8}
-.reveal{opacity:0;transform:translateY(12px);transition:opacity .6s var(--ease-out),transform .6s var(--ease-out);transition-delay:calc(var(--i,0)*70ms)}
-.reveal.in{opacity:1;transform:none}
 @media (max-width:980px){.hero{grid-template-columns:1fr;grid-template-rows:auto;grid-template-areas:"shot" "copy" "board"}.split{grid-template-columns:1fr}.board .head,.board .row{grid-template-columns:3rem 1fr 1fr 7.4rem 3.6rem;gap:.4rem}.hero .lede{max-width:none}.hero h1{max-width:none}}
-@media (max-width:640px){.books .ln{grid-template-columns:1fr;gap:.15rem}.books .ln .v{font-size:1rem}.books .ln.total .v{font-size:1.3rem}.board .head{display:none}.board .row{grid-template-columns:2.6rem 1fr 6.6rem;gap:.4rem}.board .row .c-agent,.board .row .c-amt{display:none}.board .row.sub{grid-template-columns:2.6rem 1fr}.bar nav{display:none}.bar .live span{display:none}.flap{width:.7rem;font-size:.8rem;height:1.2rem;line-height:1.2rem}.flaps.status .flap{width:.68rem}}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}.mask>span,.board,.reveal,.board .row{opacity:1;transform:none}}
+@media (max-width:640px){.books .ln{grid-template-columns:1fr;gap:.15rem}.books .ln .v{font-size:1rem}.books .ln.total .v{font-size:1.3rem}.board{padding:.8rem .75rem .9rem}.board .head,.board .row{grid-template-columns:2.6rem minmax(0,1fr) 7.4rem;gap:.4rem}.board .head{letter-spacing:0;padding-bottom:.5rem}.board .c-agent,.board .c-amt{display:none}.board .row.sub{grid-template-columns:auto minmax(0,1fr);gap:.5rem}.hero{padding-block:1.25rem 2rem}.hero h1{margin:.4rem 0 .7rem}pre.cmd{white-space:pre-wrap;overflow-wrap:anywhere}#rows{min-height:30.5rem}.bar nav{display:none}.bar .live span{display:none}.flap{width:.7rem;font-size:.8rem;height:1.2rem;line-height:1.2rem}.flaps.status .flap{width:.68rem}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}.mask>span,.board,.board .row{opacity:1;transform:none}}
 </style>
+<style>{{inc:/site.css}}</style>
 </head>
 <body>
 <div class="wrap">
 <header class="bar">
   <a class="brand" href="/"><img src="/logo.png?v={{v:/logo.png}}" alt="ReplayCheck logo" width="26" height="26">ReplayCheck <span class="mono" style="color:var(--muted);font-weight:400">on NEAR</span></a>
   <nav><a href="/how-it-works/">How it works</a><a href="#how">How a run settles</a><a href="#books">The agent's books</a><a href="#try">Try it</a><a href="https://github.com/ctmakc/replaycheck-near">Repo</a></nav>
-  <span class="live"><i></i><span id="netlabel">testnet</span></span>
+  <span class="live"><i></i><span id="netlabel">NEAR testnet · 0.05 Ⓝ per job</span></span>
 </header>
 <main>
 
@@ -192,7 +194,7 @@ footer .credit img{height:18px;width:auto;opacity:.8}
       <a class="btn ghost" href="https://github.com/ctmakc/replaycheck-near">Read the code</a>
     </span></div>
     <p class="console" id="console" aria-live="polite"></p>
-    <p class="note mask"><span>Every row on the board to the right is a job on <a id="contractlink" class="mono" href="#">the market contract</a>. The button runs the whole loop with testnet accounts: no wallet needed to watch it.</span></p>
+    <p class="note mask"><span>Every row on the job board is a job on <a id="contractlink" class="mono" href="#">the market contract</a>. The button runs the whole loop with testnet accounts: no wallet needed to watch it.</span></p>
   </div>
   <figure class="shot">
     <picture>
@@ -203,7 +205,7 @@ footer .credit img{height:18px;width:auto;opacity:.8}
   </figure>
   <div class="boardwrap">
     <div class="board" id="board" aria-label="Job board">
-      <div class="head"><span>Job</span><span>Customer</span><span>Agent</span><span>Status</span><span style="text-align:right">Fee Ⓝ</span></div>
+      <div class="head"><span>Job</span><span>Customer</span><span class="c-agent">Agent</span><span>Status</span><span class="c-amt" style="text-align:right">Fee Ⓝ</span></div>
       <div id="rows"><div class="empty">reading the market contract…</div></div>
       <div class="foot"><span id="stats">—</span><span>market <a id="contractlink2" href="#" class="mono">—</a></span></div>
     </div>
@@ -211,25 +213,25 @@ footer .credit img{height:18px;width:auto;opacity:.8}
 </section>
 
 <section class="rows" id="how">
-  <p class="eyebrow reveal">The loop</p>
-  <h2 class="reveal" style="--i:1">How a run settles, in five transactions</h2>
-  <div class="row-l reveal" style="--i:1"><span class="n">01</span><div><h3>The customer funds a job</h3><p><span class="mono">post_job(agent, spec_hash)</span> with the agent's price attached. <span class="mono">spec_hash</span> is SHA-256 of the task list, so the agent can only be paid for the flows that were ordered. The deposit sits in the contract, in nobody's wallet.</p><p class="art" id="art-post">last run: —</p></div></div>
-  <div class="row-l reveal" style="--i:2"><span class="n">02</span><div><h3>The agent accepts and the clock starts</h3><p><span class="mono">accept_job</span> is allowed only for the listed agent. It sets a deadline; if the report never comes, the customer calls <span class="mono">refund</span> and the deposit returns.</p><p class="art" id="art-accept">last run: —</p></div></div>
-  <div class="row-l reveal" style="--i:3"><span class="n">03</span><div><h3>The agent buys what it needs from another agent</h3><p>The browser worker answers <span class="mono">HTTP 402</span> with an invoice: account, amount, a one-time memo. The agent pays through <span class="mono">pay(to, memo)</span> on the same contract, which forwards the NEAR and logs a NEP-297 event. The worker reads that event from the transaction and opens the session. Same for a judgement call when a check is written in plain language. We call the pattern <b>near402</b>; the client and the gate are ~150 lines in <span class="mono">src/near402.js</span>.</p><p class="art" id="art-pay">last run: —</p></div></div>
-  <div class="row-l reveal" style="--i:4"><span class="n">04</span><div><h3>Delivery is a hash</h3><p><span class="mono">deliver(job_id, report_hash, passed, total, report_url)</span>. The report (JSON plus screenshots) stays with the agent; its SHA-256 and the pass count are on-chain, so a CI pipeline can gate a release on <span class="mono">passed == total</span> without trusting the agent's web page.</p><p class="art" id="art-deliver">last run: —</p></div></div>
-  <div class="row-l reveal" style="--i:5"><span class="n">05</span><div><h3>The same call releases the escrow</h3><p>No second step, no invoice to chase: the deposit moves to the agent inside the <span class="mono">deliver</span> receipt. The customer re-hashes the report they received and compares. <span class="mono">replaycheck verify &lt;job_id&gt; report.json</span> does exactly that.</p><p class="art" id="art-verify">—</p></div></div>
-  <p class="more reveal" style="--i:6">Contract methods, the near402 handshake, the testnet evidence and the limits of the demo: <a href="/how-it-works/">read how ReplayCheck works</a>.</p>
+  <p class="eyebrow">The loop</p>
+  <h2>How a run settles, in five transactions</h2>
+  <div class="row-l"><span class="n">01</span><div><h3>The customer funds a job</h3><p><span class="mono">post_job(agent, spec_hash)</span> with the agent's price attached. <span class="mono">spec_hash</span> is SHA-256 of the task list, so the agent can only be paid for the flows that were ordered. The deposit sits in the contract, in nobody's wallet.</p><p class="art" id="art-post">last run: —</p></div></div>
+  <div class="row-l"><span class="n">02</span><div><h3>The agent accepts and the clock starts</h3><p><span class="mono">accept_job</span> is allowed only for the listed agent. It sets a deadline; if the report never comes, the customer calls <span class="mono">refund</span> and the deposit returns.</p><p class="art" id="art-accept">last run: —</p></div></div>
+  <div class="row-l"><span class="n">03</span><div><h3>The agent buys what it needs from another agent</h3><p>The browser worker answers <span class="mono">HTTP 402</span> with an invoice: account, amount, a one-time memo. The agent pays through <span class="mono">pay(to, memo)</span> on the same contract, which forwards the NEAR and logs a NEP-297 event. The worker reads that event from the transaction and opens the session. Same for a judgement call when a check is written in plain language. We call the pattern <b>near402</b>; the client and the gate are ~150 lines in <span class="mono">src/near402.js</span>.</p><p class="art" id="art-pay">last run: —</p></div></div>
+  <div class="row-l"><span class="n">04</span><div><h3>Delivery is a hash</h3><p><span class="mono">deliver(job_id, report_hash, passed, total, report_url)</span>. The report (JSON plus screenshots) stays with the agent; its SHA-256 and the pass count are on-chain, so a CI pipeline can gate a release on <span class="mono">passed == total</span> without trusting the agent's web page.</p><p class="art" id="art-deliver">last run: —</p></div></div>
+  <div class="row-l"><span class="n">05</span><div><h3>The same call releases the escrow</h3><p>No second step, no invoice to chase: the deposit moves to the agent inside the <span class="mono">deliver</span> receipt. The customer re-hashes the report they received and compares. <span class="mono">replaycheck verify &lt;job_id&gt; report.json</span> does exactly that.</p><p class="art" id="art-verify">—</p></div></div>
+  <p class="more">Contract methods, the near402 handshake, the testnet evidence and the limits of the demo: <a href="/how-it-works/">read how ReplayCheck works</a>.</p>
 </section>
 
 <section class="rows" id="books">
   <div class="split">
     <div class="copy">
-      <p class="eyebrow reveal">Autonomous business</p>
-      <h2 class="reveal" style="--i:1">The agent keeps its own books, on-chain</h2>
-      <p class="reveal" style="--i:2">Revenue is every <span class="mono">deliver</span>; cost is every <span class="mono">pay</span> to the worker. Both are events on one contract, so the margin below is read from the chain, not from a database the agent controls.</p>
-      <p class="reveal" style="--i:3">On testnet both agents are ours. The point is the shape: a service that sells, buys, and settles without a human issuing or approving invoices, with a refund path the customer can trigger alone.</p>
+      <p class="eyebrow">Autonomous business</p>
+      <h2>The agent keeps its own books, on-chain</h2>
+      <p>Revenue is every <span class="mono">deliver</span>; cost is every <span class="mono">pay</span> to the worker. Both are events on one contract, so the margin below is read from the chain, not from a database the agent controls.</p>
+      <p>On testnet both agents are ours. The point is the shape: a service that sells, buys, and settles without a human issuing or approving invoices, with a refund path the customer can trigger alone.</p>
     </div>
-    <div class="books reveal" style="--i:2" id="booksbox">
+    <div class="books" id="booksbox">
       <div class="ln"><span>Jobs delivered</span><span class="v" id="b-jobs">—</span></div>
       <div class="ln"><span>Revenue (escrow released to the agent)</span><span class="v" id="b-rev">—</span></div>
       <div class="ln"><span>Cost (near402 payments to the worker)</span><span class="v" id="b-cost">—</span></div>
@@ -244,18 +246,18 @@ footer .credit img{height:18px;width:auto;opacity:.8}
 <section class="rows" id="try">
   <div class="split">
     <div class="copy">
-      <p class="eyebrow reveal">Try it</p>
-      <h2 class="reveal" style="--i:1">Run the market yourself, or order a run from this agent</h2>
-      <p class="reveal" style="--i:2">Everything is free on testnet: the setup script creates the accounts through the faucet, deploys the contract, lists the agent and starts the worker. Node 22 and a Rust toolchain for the contract (a prebuilt wasm is committed).</p>
-      <ol class="steps reveal" style="--i:3">
+      <p class="eyebrow">Try it</p>
+      <h2>Run the market yourself, or order a run from this agent</h2>
+      <p>Everything is free on testnet: the setup script creates the accounts through the faucet, deploys the contract, lists the agent and starts the worker. Node 22 and a Rust toolchain for the contract (a prebuilt wasm is committed).</p>
+      <ol class="steps">
         <li><span class="k">1</span><span>Clone, <span class="mono">npm install</span>, <span class="mono">npx playwright install chromium</span>.</span></li>
         <li><span class="k">2</span><span><span class="mono">npm run setup:testnet</span> → <span class="mono">.env.near</span> with five fresh accounts.</span></li>
         <li><span class="k">3</span><span><span class="mono">npm run worker</span> and <span class="mono">npm run serve</span> in two terminals.</span></li>
         <li><span class="k">4</span><span><span class="mono">npm run demo</span> → the customer funds job #0, the agent runs it, the CLI verifies the hash. Exit code 0 means every flow passed.</span></li>
       </ol>
     </div>
-    <div class="reveal" style="--i:2">
-<pre><span class="c"># order a run from THIS agent with your own testnet account</span>
+    <div>
+<pre class="cmd"><span class="c"># order a run from THIS agent with your own testnet account</span>
 export REPLAYCHECK_CONTRACT_ID=<span id="c-contract">market.….testnet</span>
 export REPLAYCHECK_CUSTOMER_ID=you.testnet REPLAYCHECK_CUSTOMER_KEY=ed25519:…
 node bin/replaycheck.js order tasks/demo.json \
@@ -286,7 +288,8 @@ near view <span id="c-contract3">market.….testnet</span> get_recent_jobs '{"li
   const txUrl = (h) => `${explorer[net]}/txns/${h}`;
   const accUrl = (a) => `${explorer[net]}/address/${a}`;
   const fmt = (y, d = 3) => { try { const b = BigInt(y); const w = b / 10n ** 24n; const f = (b % 10n ** 24n).toString().padStart(24, '0').slice(0, d).replace(/0+$/, ''); return f ? `${w}.${f}` : `${w}`; } catch { return '—'; } };
-  const short = (a) => a.length > 22 ? a.slice(0, 10) + '…' + a.slice(-9) : a;
+  const PHONE = matchMedia('(max-width:640px)').matches, NAME_W = PHONE ? 10 : 14;
+  const label = (a) => { const s = String(a).replace(/\.(testnet|near)$/, ''); return s.length <= NAME_W ? s : PHONE ? s.split('.')[0].slice(0, NAME_W) : s.slice(0, NAME_W - 1) + '…'; };
 
   // ── split-flap primitives ─────────────────────────────
   function flaps(text, width) {
@@ -330,8 +333,8 @@ near view <span id="c-contract3">market.….testnet</span> get_recent_jobs '{"li
     const r = document.createElement('div'); r.className = 'row'; r.dataset.id = job.id;
     r.innerHTML = `<span class="c-id"></span><span class="c-cust"></span><span class="c-agent"></span><span class="c-st"></span><span class="c-amt amt"></span>`;
     r.querySelector('.c-id').appendChild(flaps(String(job.id).padStart(3, '0'), 3));
-    r.querySelector('.c-cust').appendChild(flaps(short(job.customer).replace('.testnet', '').toUpperCase(), 14));
-    r.querySelector('.c-agent').appendChild(flaps(short(job.agent).replace('.testnet', '').toUpperCase(), 14));
+    r.querySelector('.c-cust').appendChild(flaps(label(job.customer).toUpperCase(), NAME_W));
+    r.querySelector('.c-agent').appendChild(flaps(label(job.agent).toUpperCase(), NAME_W));
     const st = flaps('', 9); st.classList.add('status'); r.querySelector('.c-st').appendChild(st);
     r.querySelector('.c-amt').textContent = fmt(job.deposit, 3);
     const sub = document.createElement('div'); sub.className = 'row sub'; sub.innerHTML = `<span></span><span class="links"></span>`;
@@ -461,8 +464,6 @@ near view <span id="c-contract3">market.….testnet</span> get_recent_jobs '{"li
   });
 
   // ── boot ──────────────────────────────────────────────
-  const io = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }, { rootMargin: '0px 0px -10% 0px' });
-  document.querySelectorAll('.reveal').forEach((el) => io.observe(el));
   requestAnimationFrame(() => document.documentElement.classList.add('ready'));
   (async () => {
     try { await loadAgent(); } catch { $('#netlabel').textContent = 'agent offline'; }

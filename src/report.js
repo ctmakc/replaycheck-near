@@ -14,6 +14,30 @@ export function writeReportJson(outDir, run) {
   return sha256hex(readFileSync(path));
 }
 
+const CSS_FILE = new URL('../public/report.css', import.meta.url);
+export const reportCss = () => readFileSync(CSS_FILE, 'utf8');
+
+/**
+ * Brings a report page to the current layout: current styles, a link bar back to the site, tables in a
+ * scroll box (the long hashes wrap), screenshot sizes reserved, and the demo button on phones.
+ * Idempotent; the server runs it on every report page, so reports written by older versions look the same.
+ */
+export function decorateReport(html) {
+  let h = html.replace(/<style>[\s\S]*?<\/style>/, () => `<style>${reportCss()}</style>`);
+  if (!/<html[\s>]/i.test(h)) h = h.replace(/^<!doctype html>/i, '<!doctype html><html lang="en">');
+  if (!h.includes('class="rbar"')) h = h.replace('<h1>', '<header class="rbar"><a class="home" href="/">ReplayCheck on NEAR</a><a href="/how-it-works/">How it works</a><a href="https://github.com/ctmakc/replaycheck-near">Code</a></header>\n<h1>');
+  if (!h.includes('class="tw"')) {
+    h = h.replace(/<table>(\s*<tr><th>What<\/th>)/g, '<p class="hint">Swipe the table sideways for the memo and the transaction.</p><div class="tw"><table class="grid">$1')
+      .replace(/<table>/g, '<div class="tw"><table class="kv">')
+      .replace(/<\/table>/g, '</table></div>');
+  }
+  h = h.replace(/<img (?![^>]*\bwidth=)/g, '<img width="1280" height="800" loading="lazy" ');
+  if (!h.includes('class="sticky"')) h += `
+<div class="sticky" id="sticky"><a href="/">Run the paid demo <small>0.05 Ⓝ · testnet</small></a></div>
+<script>(()=>{const b=document.getElementById('sticky');const f=()=>b.classList.toggle('on',scrollY>innerHeight*.6);addEventListener('scroll',f,{passive:true});f();})();</script>`;
+  return h;
+}
+
 export function writeHtml(outDir, run, onchain = {}) {
   const total = run.receipts.reduce((a, r) => a + BigInt(r.amount), 0n);
   const rows = run.results.map((r) => `
@@ -22,7 +46,7 @@ export function writeHtml(outDir, run, onchain = {}) {
     <p class="meta">${esc(r.startUrl)} → ${esc(r.final?.url || '')}</p>
     ${r.error ? `<p class="err">${esc(r.error)}</p>` : ''}
     <ul>${r.checks.map((c) => `<li class="${c.pass ? 'ok' : 'bad'}">${c.pass ? '✓' : '✗'} ${esc(c.type)}: ${esc(c.value)}${c.reason ? ` <em>— ${esc(c.reason)}</em>` : ''}</li>`).join('')}</ul>
-    <div class="shots">${r.screenshots.map((s) => `<img src="${esc(r.id)}/${esc(s)}" alt="${esc(s)}">`).join('')}</div>
+    <div class="shots">${r.screenshots.map((s) => `<img src="${esc(r.id)}/${esc(s)}" alt="${esc(s)}" width="1280" height="800" loading="lazy">`).join('')}</div>
   </section>`).join('');
   const rec = run.receipts.map((r) => `<tr><td>${esc(r.label)}</td><td><a href="${esc(accountUrl(r.payTo))}">${esc(r.payTo)}</a></td><td>${esc(r.near)} Ⓝ</td><td><code>${esc(r.memo)}</code></td><td><a href="${esc(r.explorer)}">${esc(r.txHash.slice(0, 10))}…</a></td></tr>`).join('');
   const chain = onchain.jobId != null ? `
@@ -37,23 +61,13 @@ ${onchain.deliverTx ? `<tr><th>deliver (pays the agent)</th><td><a href="${esc(t
 </table>` : '';
   const html = `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ReplayCheck report</title>
-<style>
-:root{--bg:#121410;--fg:#ECE7D9;--mut:#9a9a8c;--ok:#6FD08C;--bad:#FF6B57;--line:#2a2d26;--acc:#FFC93C}
-body{background:var(--bg);color:var(--fg);font:15px/1.5 ui-sans-serif,system-ui,sans-serif;margin:0;padding:24px 16px;max-width:1080px;margin:auto}
-h1{font-size:22px;margin:0 0 4px}.meta{color:var(--mut);font-size:13px;word-break:break-all}
-.task{border-top:1px solid var(--line);padding:16px 0}.task h2{font-size:17px;margin:0}
-.badge{font-size:12px;padding:2px 8px;border-radius:4px;background:var(--line);margin-right:6px}
-.pass .badge{background:var(--ok);color:#06210f}.fail .badge,.error .badge{background:var(--bad);color:#2a0905}
-li.ok{color:var(--ok)}li.bad{color:var(--bad)}.err{color:var(--bad)}
-.shots{display:flex;gap:8px;flex-wrap:wrap}.shots img{max-width:320px;width:100%;border:1px solid var(--line)}
-table{border-collapse:collapse;width:100%;font-size:13px}td,th{border-bottom:1px solid var(--line);padding:6px;text-align:left;vertical-align:top}a{color:var(--acc)}code{font-size:12px;word-break:break-all}
-</style>
+<style>${reportCss()}</style>
 <h1>ReplayCheck · ${run.results.filter((r) => r.status === 'pass').length}/${run.results.length} tasks passed</h1>
 <p class="meta">Run ${esc(run.runId)} · NEAR ${esc(run.network)} · agent <a href="${esc(accountUrl(run.agent))}">${esc(run.agent)}</a> · market <a href="${esc(accountUrl(run.contract))}">${esc(run.contract)}</a></p>
 ${rows}
 <h2 style="margin-top:28px;font-size:17px">What the agent bought for this run (near402) · total ${esc(fmtNear(total, 6))} Ⓝ</h2>
 <table><tr><th>What</th><th>From</th><th>Price</th><th>Memo</th><th>Payment tx</th></tr>${rec}</table>
 ${chain}`;
-  writeFileSync(join(outDir, 'index.html'), html);
+  writeFileSync(join(outDir, 'index.html'), decorateReport(html));
   return join(outDir, 'index.html');
 }

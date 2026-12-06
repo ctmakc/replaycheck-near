@@ -18,7 +18,7 @@ import { mkdirSync, readFileSync, existsSync, statSync } from 'node:fs';
 import { join, normalize } from 'node:path';
 import { createHash } from 'node:crypto';
 import { runTask } from './runner.js';
-import { writeReportJson, writeHtml } from './report.js';
+import { writeReportJson, writeHtml, decorateReport } from './report.js';
 import { receipts } from './near402.js';
 import { agentAccount, accountFromEnv, getJob, getAgent, getStats, getRecentJobs, acceptJob, deliver, postJob, specHash, balance } from './near.js';
 import { network, CONTRACT_ID, WORKER_URL, fmtNear, txUrl } from './config.js';
@@ -40,6 +40,11 @@ const STATIC = {
   '/img/report-job2-paid.webp': ['public/img/report-job2-paid.webp', 'image/webp'],
   '/img/report-job2-paid-m.webp': ['public/img/report-job2-paid-m.webp', 'image/webp'],
   '/demo.mp4': ['public/demo.mp4', 'video/mp4'],
+  '/fonts/barlow-400.woff2': ['public/fonts/barlow-400.woff2', 'font/woff2'],
+  '/fonts/barlow-500.woff2': ['public/fonts/barlow-500.woff2', 'font/woff2'],
+  '/fonts/barlow-sc-500.woff2': ['public/fonts/barlow-sc-500.woff2', 'font/woff2'],
+  '/fonts/barlow-sc-600.woff2': ['public/fonts/barlow-sc-600.woff2', 'font/woff2'],
+  '/fonts/fragment-mono-400.woff2': ['public/fonts/fragment-mono-400.woff2', 'font/woff2'],
   '/tasks/demo.json': ['tasks/demo.json', 'application/json'],
   '/robots.txt': ['public/robots.txt', 'text/plain; charset=utf-8'],
   '/sitemap.xml': ['public/sitemap.xml', 'application/xml; charset=utf-8'],
@@ -63,7 +68,12 @@ function version(path) {
   versions.set(f, { m, h });
   return h;
 }
-function render(file) { return readFileSync(file, 'utf8').replace(/\{\{v:([^}]+)\}\}/g, (_, p) => version(p)); }
+// {{inc:/site.css}} inlines a shared stylesheet from public/ (one place for the styles both pages share).
+function render(file) {
+  return readFileSync(file, 'utf8')
+    .replace(/\{\{inc:(\/[\w.-]+\.css)\}\}/g, (_, p) => readFileSync(join('public', p), 'utf8'))
+    .replace(/\{\{v:([^}]+)\}\}/g, (_, p) => version(p));
+}
 function serveStatic(req, res, url) {
   const [f, type] = STATIC[url.pathname];
   if (!existsSync(f)) return notFound(req, res);
@@ -186,7 +196,9 @@ const server = createServer(async (req, res) => {
       const p = normalize(url.pathname).replace(/^\/+/, '');
       if (!p.startsWith('reports/') || !existsSync(p) || statSync(p).isDirectory()) { res.writeHead(404); return res.end(); }
       const type = p.endsWith('.png') ? 'image/png' : p.endsWith('.json') ? 'application/json' : 'text/html; charset=utf-8';
-      res.writeHead(200, { ...BASE_HEADERS, 'content-type': type, 'access-control-allow-origin': '*' }); return res.end(readFileSync(p));
+      // Report pages get the current report styles and layout (older reports were written with older markup); report.json is served byte for byte.
+      const body = type.startsWith('text/html') ? decorateReport(readFileSync(p, 'utf8')) : readFileSync(p);
+      res.writeHead(200, { ...BASE_HEADERS, 'content-type': type, 'access-control-allow-origin': '*' }); return res.end(body);
     }
     if ((req.method === 'GET' || req.method === 'HEAD') && STATIC[url.pathname]) return serveStatic(req, res, url);
     if ((req.method === 'GET' || req.method === 'HEAD') && url.pathname === '/how-it-works') { res.writeHead(301, { ...BASE_HEADERS, location: '/how-it-works/' + url.search }); return res.end(); }

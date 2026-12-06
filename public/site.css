@@ -1,0 +1,35 @@
+/* Shared by / and /how-it-works/: the server inlines this file at {{inc:/site.css}}, after the page's own <style>. */
+/* Self-hosted latin fonts. font-display:optional + preload: no late swap, so no layout shift when the fonts arrive. */
+@font-face{font-family:"Barlow";font-style:normal;font-weight:400;font-display:optional;src:url(/fonts/barlow-400.woff2?v={{v:/fonts/barlow-400.woff2}}) format("woff2")}
+@font-face{font-family:"Barlow";font-style:normal;font-weight:500;font-display:optional;src:url(/fonts/barlow-500.woff2?v={{v:/fonts/barlow-500.woff2}}) format("woff2")}
+@font-face{font-family:"Barlow Semi Condensed";font-style:normal;font-weight:500;font-display:optional;src:url(/fonts/barlow-sc-500.woff2?v={{v:/fonts/barlow-sc-500.woff2}}) format("woff2")}
+@font-face{font-family:"Barlow Semi Condensed";font-style:normal;font-weight:600;font-display:optional;src:url(/fonts/barlow-sc-600.woff2?v={{v:/fonts/barlow-sc-600.woff2}}) format("woff2")}
+@font-face{font-family:"Fragment Mono";font-style:normal;font-weight:400;font-display:optional;src:url(/fonts/fragment-mono-400.woff2?v={{v:/fonts/fragment-mono-400.woff2}}) format("woff2")}
+
+/* Lighter small labels: sentence case, no letter-spacing. */
+.eyebrow,.pill,th,.board .head{text-transform:none;letter-spacing:0}
+.eyebrow{font-size:.85rem}
+.pill{font-size:.75rem;padding:.1rem .45rem}
+.stamp{letter-spacing:.02em}
+.crumbs{padding-top:1rem}
+
+/* Tables that do not fit scroll sideways inside their box; a hint says so on phones. */
+.tablewrap{overflow-x:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+.swipe{display:none;position:sticky;left:0;font-family:var(--mono);font-size:var(--t-xs);color:var(--muted);margin:0 0 .4rem}
+.tablewrap.wide table{min-width:36rem}
+
+/* Sticky demo button: compact on phones. */
+.sticky{padding:.45rem var(--gutter) calc(.45rem + env(safe-area-inset-bottom));background:var(--concourse)}
+.sticky .btn{padding:.65rem 1rem}
+
+/* Footer: plain flowing text, no squeezed flex columns. */
+footer{align-items:baseline}
+footer .credit{display:block}
+
+@media (max-width:640px){
+  .swipe{display:block}
+  footer{flex-direction:column;gap:.8rem;padding:1.2rem 0 1.6rem}
+  footer>div{max-width:none}
+  section.rows,section.doc{padding-block:2rem}
+  body{padding-bottom:4rem}
+}
